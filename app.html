@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lyric Code – Xem lại</title>
+</head>
+<body style="margin:0;background:#000;color:#d878c4;font:16px/1.5 system-ui;padding:24px">
+<script>
+fetch('index.html',{cache:'no-store'})
+.then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()})
+.then(h=>{
+  const swap=(a,b)=>{if(!h.includes(a))throw Error('index.html thiếu đoạn: '+a);h=h.replace(a,()=>b)};
+  if(!h.includes('window.VIEW)showMsg'))throw Error('index.html chưa được vá');
+  swap('<title>Lyric Code – Chỉnh sửa</title>','<title>Lyric Code – Xem lại</title>');
+  swap('</head>','<style>label[for=file],#file,#cfg,#stampBtn,#shareBtn,#sheet{display:none!important}</style><script>window.VIEW=1<\/script></head>');
+  swap('function stamp(){','function stamp(){if(window.VIEW)return;');
+  document.open();document.write(h);document.close();
+})
+.catch(e=>{document.body.textContent='Không mở được bản xem: '+e.message+'. Hãy mở qua http (python tach_loi.py --serve), đừng mở file trực tiếp.'});
+</script>
+</body>
+</html>
