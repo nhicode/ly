@@ -65,7 +65,7 @@ input[type=file]{display:none}
 <div class="hud" id="hud">
   <input id="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Thời gian">
   <div class="row">
-    <label class="btn" for="file" title="Chọn nhạc">🎵</label><button id="cfg">⚙</button>
+    <label class="btn" for="file" title="Chọn nhạc MP3">🎵</label><button id="cfg">⚙</button>
     <button id="play" class="big" aria-label="Chạy/Dừng">▶</button>
     <button id="stampBtn" title="Đóng dấu thời gian cho dòng lời kế tiếp">⏱</button><button id="shareBtn">Chia sẻ ↗</button>
     <span id="tl">0:00</span>
@@ -73,18 +73,15 @@ input[type=file]{display:none}
 </div>
 
 <aside id="sheet">
-  <h3>Nhạc &amp; tách lời</h3>
-  <label class="btn" for="file" style="display:block;text-align:center">🎵 Chọn nhạc – web tự tách lời &amp; đồng bộ</label>
-  <input id="file" type="file" accept="audio/*,video/*">
+  <h3>Nhạc MP3</h3>
+  <label class="btn" for="file" style="display:block;text-align:center">🎵 Chọn file nhạc MP3</label>
+  <input id="file" type="file" accept="audio/*">
   <div class="hint" id="fname">Chưa chọn nhạc.</div>
-  <div class="g2" style="margin-top:8px">
-    <select id="model"><option value="tiny">Whisper tiny – nhanh, kém</option><option value="base" selected>Whisper base – cân bằng</option><option value="small">Whisper small – chuẩn nhất, nặng</option></select>
-    <select id="lang"><option value="vietnamese" selected>Tiếng Việt</option><option value="">Tự nhận diện</option><option value="english">English</option></select>
-  </div>
-  <div class="row" style="margin-top:8px"><button id="redo">🎙 Tách lời lại</button><button id="clr">Xoá mốc giờ</button><button id="cp">Sao chép lời</button></div>
-  <h3>Lời bài hát (sửa được)</h3>
+  <div class="row" style="margin-top:8px"><button id="clr">Xoá mốc giờ</button><button id="cp">Sao chép lời</button></div>
+
+  <h3>Lời bài hát (nhập hoặc dán)</h3>
   <textarea id="lyrics" spellcheck="false" placeholder="[0:12.5] dòng lời"></textarea>
-  <div class="hint">Chọn nhạc xong web tự nghe, tách lời và gắn mốc <b>[phút:giây]</b> cho từng câu. Nghe sai thì sửa chữ, giữ nguyên mốc. <b>⏱</b> = đóng dấu tay cho dòng kế. <b>[Tên đoạn]</b> → <code>async function tenDoan() {</code>. Chỉnh xong bấm <b>Chia sẻ ↗</b> để sang trang xem sạch <code>app.html</code>.</div>
+  <div class="hint">Dán lời bài hát kèm mốc <b>[phút:giây]</b> hoặc bấm <b>⏱</b> khi nhạc chạy để đóng dấu tay. <b>[Tên đoạn]</b> → <code>async function tenDoan() {</code>. Bấm <b>Chia sẻ ↗</b> để lưu cả nhạc MP3 và lời lên Firebase rồi mở <code>app.html</code>.</div>
 
   <h3>Kiểu &amp; camera</h3>
   <div class="g2">
@@ -96,7 +93,7 @@ input[type=file]{display:none}
   <label class="f"><span>Lệch thời gian (s)</span><input type="range" data-k="off" min="-3" max="3" step="0.05"><output></output></label>
   <label class="f"><span>BPM dự phòng*</span><input type="range" data-k="bpm" min="60" max="200" step="1"><output></output></label>
   <label class="f"><input type="checkbox" data-k="quiet"> Ẩn giao diện khi chạy (chạm màn hình để hiện lại)</label>
-  <div class="hint">* Chỉ dùng khi dòng chưa có mốc giờ / chưa có nhạc. Quay video: dùng ghi màn hình của máy, bật “Ẩn giao diện”.</div>
+  <div class="hint">* Chỉ dùng khi dòng chưa có mốc giờ / chưa có nhạc.</div>
   <button id="close" style="width:100%;margin-top:14px">Xong</button>
 </aside>
 
@@ -109,10 +106,13 @@ const $=s=>document.querySelector(s);
 const stage=$('#stage'),scene=$('#scene'),cam=$('#cam'),world=$('#world'),reflIn=$('#reflIn'),flash=$('#flash'),
   ta=$('#lyrics'),audio=$('#aud'),playBtn=$('#play'),seek=$('#seek'),tl=$('#tl'),sheet=$('#sheet'),msgEl=$('#msg');
 
+const DB_URL='https://lycris-370d2-default-rtdb.firebaseio.com/lyriccode/current.json';
 const S={mode:'alt',aspect:'p',power:1,sec:2.6,off:0,bpm:120,quiet:true};
 const KEY='lyriccode.v1';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,txt:ta.value}))}catch(e){}};
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,d.S);ta.value=d.txt}}catch(e){}
+const save=()=>{if(window.VIEW)return;try{localStorage.setItem(KEY,JSON.stringify({S,txt:ta.value}))}catch(e){}};
+if(!window.VIEW){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){Object.assign(S,d.S);ta.value=d.txt||''}}catch(e){}
+}
 
 /* ---------- chuyển lời → code ---------- */
 const strip=w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9]/g,'');
@@ -209,6 +209,16 @@ function layout(){
 
 /* ---------- âm thanh & nhịp ---------- */
 let hasAudio=false,playing=false,vt=0,dur=10,ctx=null,analyser=null,fq=null,hist=[],lastBeat=0,lastBi=-1,bc=0,kick=0,dir=1,camX=0,camY=0,last=performance.now();
+let busy=false,lastFile=null,objUrl=null;
+
+function setAudioSource(blobOrFile,name){
+  if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}
+  objUrl=URL.createObjectURL(blobOrFile);
+  audio.src=objUrl;
+  audio.load();
+  hasAudio=true;
+  $('#fname').textContent='🎵 '+(name||'nhac.mp3');
+}
 function initAudio(){
   if(ctx)return;
   try{
@@ -221,6 +231,8 @@ function initAudio(){
 const curT=()=>hasAudio?audio.currentTime:vt;
 function updateDur(){dur=(hasAudio&&isFinite(audio.duration))?audio.duration:endT;seek.max=dur}
 function fmt(t){t=Math.max(0,t);const m=Math.floor(t/60);return m+':'+(t-m*60).toFixed(2).padStart(5,'0')}
+function showMsg(t){msgEl.textContent=t;msgEl.style.display=t?'block':'none'}
+
 async function setPlaying(p){
   if(p){
     if(hasAudio){initAudio();try{await ctx.resume()}catch(e){}try{await audio.play()}catch(e){p=false}}
@@ -234,76 +246,47 @@ const toggle=()=>{if(!busy)setPlaying(!playing)};
 playBtn.onclick=toggle;
 audio.onended=()=>setPlaying(false);
 audio.onloadedmetadata=updateDur;
-let busy=false,curKey='',lastFile=null;
-function showMsg(t){msgEl.textContent=t;msgEl.style.display=t?'block':'none'}
-const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('lyriccode',1);r.onupgradeneeded=()=>r.result.createObjectStore('share');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const idbPut=async(k,v)=>{const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('share','readwrite');t.objectStore('share').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})};
-const idbGet=async k=>{const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('share').objectStore('share').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})};
-/* ---------- tự tách lời: Whisper chạy ngay trong trình duyệt ---------- */
-const TV='3.7.6';
-let asr=null,asrKey='';
-async function getASR(model){
-  if(asr&&asrKey===model)return asr;
-  const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@'+TV);
-  T.env.allowLocalModels=false;
-  const files={};
-  asr=await T.pipeline('automatic-speech-recognition','Xenova/whisper-'+model,{progress_callback:p=>{
-    if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}showMsg('// tải mô hình tách lời… '+Math.round(l/t*100)+'% (chỉ lần đầu)')}
-  }});
-  asrKey=model;return asr;
+
+/* ---------- Firebase RTDB helpers ---------- */
+const fileToDataURL=file=>new Promise((ok,no)=>{
+  const r=new FileReader();
+  r.onload=()=>ok(r.result);
+  r.onerror=()=>no(r.error||new Error('Không đọc được file nhạc'));
+  r.readAsDataURL(file);
+});
+function dataURLToBlob(dataURL,fallbackType){
+  const idx=dataURL.indexOf(',');
+  if(idx<0)throw new Error('Dữ liệu nhạc không hợp lệ');
+  const head=dataURL.slice(0,idx),b64=dataURL.slice(idx+1);
+  const mm=head.match(/data:([^;]+)/);
+  const mime=(mm&&mm[1])||fallbackType||'audio/mpeg';
+  const bin=atob(b64),len=bin.length,u8=new Uint8Array(len);
+  for(let i=0;i<len;i++)u8[i]=bin.charCodeAt(i);
+  return new Blob([u8],{type:mime});
 }
-async function decode16k(file){
-  const AC=window.AudioContext||window.webkitAudioContext,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-  const buf=await file.arrayBuffer(),c=new AC();
-  const ab=await new Promise((ok,no)=>c.decodeAudioData(buf,ok,no));c.close&&c.close();
-  const o=new OAC(1,Math.ceil(ab.duration*16000),16000),s=o.createBufferSource();
-  s.buffer=ab;s.connect(o.destination);s.start();
-  return (await o.startRendering()).getChannelData(0);
+async function dbSave(rec){
+  const res=await fetch(DB_URL,{
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(rec)
+  });
+  if(!res.ok)throw new Error('Firebase HTTP '+res.status);
+  return res.json();
 }
-function chunksToLrc(chunks){
-  const out=[];let prev='',run=0;
-  for(const c of chunks){
-    const text=(c.text||'').replace(/\s+/g,' ').trim();if(!text)continue;
-    const s=c.timestamp[0]||0,e=c.timestamp[1]??s+text.length*.09;
-    if(text===prev){if(++run>=2)continue}else{prev=text;run=0}
-    const w=text.split(' '),per=Math.max(3,Math.ceil(w.length/Math.ceil(w.length/6))),parts=[];
-    for(let i=0;i<w.length;i+=per)parts.push(w.slice(i,i+per).join(' '));
-    const tot=parts.reduce((a,p)=>a+p.length,0);let acc=0;
-    for(const p of parts){out.push('['+fmt(s+(e-s)*acc/tot)+'] '+p);acc+=p.length}
-  }
-  return out.join('\n');
+async function dbLoad(){
+  const res=await fetch(DB_URL,{cache:'no-store'});
+  if(!res.ok)throw new Error('Firebase HTTP '+res.status);
+  return res.json();
 }
-const nap=ms=>new Promise(r=>setTimeout(r,ms));
-async function transcribe(file){
-  showMsg('// đang đọc nhạc…');await nap(60);
-  const pcm=await decode16k(file);
-  const a=await getASR($('#model').value);
-  showMsg('// đang nghe & tách lời… vài phút, đừng tắt màn hình');await nap(60);
-  const lang=$('#lang').value;
-  const r=await a(pcm,{task:'transcribe',...(lang?{language:lang}:{}),return_timestamps:true,chunk_length_s:30,stride_length_s:5});
-  return chunksToLrc(r.chunks||[{text:r.text,timestamp:[0,pcm.length/16000]}]);
-}
-async function loadTrack(f,force){
-  if(busy)return;busy=true;lastFile=f;
-  let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(e){}
-  if(playing)await setPlaying(false);
-  audio.src=URL.createObjectURL(f);audio.load();hasAudio=true;
-  $('#fname').textContent='🎵 '+f.name;
-  curKey='lrc:'+f.name+':'+f.size;
-  let txt=null,failed=false;
-  try{txt=force?null:localStorage.getItem(curKey)}catch(e){}
-  if(txt==null){
-    try{txt=await transcribe(f);try{localStorage.setItem(curKey,txt)}catch(e){}}
-    catch(e){console.error(e);failed=true;txt='';showMsg('// không tách được lời ('+(e.message||e)+') – bấm ▶ để chạy theo nhịp, hoặc dán lời tay ở ⚙')}
-  }
-  ta.value=txt;save();build();
-  busy=false;if(wl&&wl.release)wl.release();
-  if(!txt){if(!failed)showMsg('// không nghe thấy lời · bấm ▶ để chạy theo nhịp');return}
-  await setPlaying(true);
-  if(!playing)showMsg('// xong · '+L.length+' dòng · bấm ▶ để chạy');
+
+function loadTrack(f){
+  if(busy)return;
+  lastFile=f;
+  if(playing)setPlaying(false);
+  setAudioSource(f,f.name);
+  showMsg(L.length?'':'// đã tải nhạc · nhập lời ở ⚙ rồi bấm ▶');
 }
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadTrack(f)};
-$('#redo').onclick=()=>{if(lastFile){sheet.classList.remove('open');loadTrack(lastFile,true)}};
 seek.oninput=()=>{const v=+seek.value;if(hasAudio)audio.currentTime=v;else vt=v;hist=[];lastBi=-1};
 
 /* ---------- vòng lặp ---------- */
@@ -313,7 +296,6 @@ function frame(now){
   if(playing&&!hasAudio){vt+=dt;if(vt>=endT){vt=endT;setPlaying(false)}}
   const t=curT(),tt=t-S.off;
 
-  // phát hiện nhịp
   let beat=false;
   if(playing){
     if(analyser&&hasAudio){
@@ -328,7 +310,6 @@ function frame(now){
   }
   if(beat){lastBeat=now;bc++;kick=Math.max(kick,bc%4===1?1:.65);dir=bc%2?1:-1}
 
-  // dòng đang gõ
   let a=-1;for(let i=0;i<L.length;i++){if(L[i].t<=tt)a=i;else break}
   let typing=false;
   for(let i=0;i<L.length;i++){
@@ -358,7 +339,6 @@ function frame(now){
     if(a>=0)kick=Math.max(kick,.5);
   }
 
-  // camera
   const P=S.power,T=now/1000;
   const tx=Math.max(0,cursorX-W*.62),ty=Math.max(0,a);
   camX+=(tx-camX)*(1-Math.exp(-dt*7));
@@ -405,20 +385,50 @@ document.querySelectorAll('[data-k]').forEach(el=>{
   };
 });
 const syncUI=()=>document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k,o=el.parentElement.querySelector('output');if(el.type==='checkbox')el.checked=S[k];else el.value=S[k];if(o)o.textContent=S[k]});
+
 function applyRec(r){
-  Object.assign(S,r.S||{});ta.value=r.lyrics||'';
-  if(r.buf){lastFile=new File([r.buf],r.name||'nhac',{type:r.type||''});audio.src=URL.createObjectURL(lastFile);audio.load();hasAudio=true;$('#fname').textContent='🎵 '+(r.name||'')}
+  if(!r)return;
+  Object.assign(S,r.S||{});
+  if(typeof r.lyrics==='string')ta.value=r.lyrics;
+  if(r.audio){
+    try{
+      const blob=dataURLToBlob(r.audio,r.type||'audio/mpeg');
+      lastFile=new File([blob],r.name||'nhac.mp3',{type:blob.type});
+      setAudioSource(blob,r.name||'nhac.mp3');
+    }catch(e){console.error(e)}
+  }
   syncUI();layout();build();updateDur();
 }
+
 $('#shareBtn').onclick=async()=>{
   if(busy)return;
-  if(!lastFile&&!ta.value.trim()){showMsg('// chưa có gì để chia sẻ – chọn nhạc trước');return}
-  showMsg('// đang lưu bản chia sẻ…');
+  if(!lastFile&&!ta.value.trim()){showMsg('// chưa có gì để chia sẻ – chọn nhạc hoặc nhập lời trước');return}
+  busy=true;
+  showMsg('// đang lưu nhạc MP3 & lời lên Firebase…');
   try{
-    const rec={lyrics:ta.value,S:{...S},name:lastFile?lastFile.name:'',type:lastFile?lastFile.type:'',buf:lastFile?await lastFile.arrayBuffer():null,at:Date.now()};
-    await idbPut('current',rec);location.href='app.html';
-  }catch(e){showMsg('// không lưu được bản chia sẻ ('+(e.message||e)+')')}
+    let audioData='';
+    if(lastFile){
+      if(lastFile.size>12*1024*1024)throw new Error('File MP3 quá lớn (>12MB) cho Realtime Database');
+      audioData=await fileToDataURL(lastFile);
+    }
+    const rec={
+      lyrics:ta.value,
+      S:{...S},
+      name:lastFile?lastFile.name:'',
+      type:lastFile?(lastFile.type||'audio/mpeg'):'',
+      audio:audioData,
+      at:Date.now()
+    };
+    await dbSave(rec);
+    location.href='app.html';
+  }catch(e){
+    console.error(e);
+    showMsg('// không lưu được lên Firebase ('+(e.message||e)+')');
+  }finally{
+    busy=false;
+  }
 };
+
 addEventListener('resize',layout);
 addEventListener('keydown',e=>{
   if(/TEXTAREA|SELECT/.test(e.target.tagName))return;
@@ -427,12 +437,22 @@ addEventListener('keydown',e=>{
 });
 
 layout();build();
-showMsg(L.length?'':'// 🎵 chọn nhạc – web sẽ tự tách lời & đồng bộ');
-idbGet('current').then(r=>{if(r&&!hasAudio){applyRec(r);showMsg('')}}).catch(()=>{});
+if(!window.VIEW)showMsg(L.length?'':'// 🎵 chọn nhạc MP3 & nhập lời ở ⚙');
+dbLoad().then(r=>{
+  if(r&&!hasAudio){
+    applyRec(r);
+    showMsg(window.VIEW?'// bấm ▶ để xem':'');
+  }else if(window.VIEW){
+    showMsg('// chưa có dữ liệu trên Firebase');
+  }
+}).catch(e=>{
+  console.error(e);
+  if(window.VIEW)showMsg('// lỗi tải dữ liệu Firebase ('+(e.message||e)+')');
+});
 const hm=location.hash.match(/t=(\d+(?:\.\d+)?)/);if(hm)vt=+hm[1];
 if(/auto/.test(location.hash))setPlaying(true);
 requestAnimationFrame(frame);
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d746562fccd2bc',t:'MTc5Nzg2MDE3Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d746562fccd2bc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
