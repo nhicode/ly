@@ -22,8 +22,13 @@ html,body{height:100%;background:#000;color:#dfe8ff;font-family:system-ui,-apple
 #stage:not(.typing) .cur{animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 #band{position:absolute;left:-100%;width:300%;top:calc(var(--y0) - var(--lh)/2);height:var(--lh);background:linear-gradient(180deg,rgba(64,118,210,.30),rgba(40,84,176,.22));border-top:1px solid rgba(150,195,255,.20);border-bottom:1px solid rgba(150,195,255,.12);box-shadow:0 0 40px rgba(60,120,255,.12);transform-origin:50% 50%;will-change:transform}
-#refl{position:absolute;left:0;width:100%;top:calc(var(--y0) + var(--lh)/2 + 6px);height:var(--lh);overflow:hidden;opacity:.28;filter:blur(1.5px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
-#reflIn{position:absolute;left:0;top:0;padding-left:var(--pad);transform-origin:50% 50%;will-change:transform}
+/* Đổ bóng + sóng nước dưới chữ */
+#refl{position:absolute;left:0;width:100%;top:calc(var(--y0) + var(--lh)/2 + 4px);height:calc(var(--lh)*1.08);overflow:hidden;opacity:.48;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.55) 45%,transparent 100%);mask-image:linear-gradient(180deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.55) 45%,transparent 100%)}
+.rw{position:absolute;left:0;top:0;height:var(--lh);padding-left:var(--pad);transform-origin:0 50%;will-change:transform;filter:blur(.9px)}
+#rw1{clip-path:inset(0 0 65% 0);opacity:.92}
+#rw2{clip-path:inset(35% 0 32% 0);opacity:.68;filter:blur(1.4px)}
+#rw3{clip-path:inset(68% 0 0 0);opacity:.44;filter:blur(2.1px)}
+#waterSheen{position:absolute;left:-20%;width:140%;top:calc(var(--y0) + var(--lh)/2 + 2px);height:calc(var(--lh)*1.15);pointer-events:none;opacity:.45;background:repeating-linear-gradient(180deg,rgba(110,200,255,.14) 0px,rgba(110,200,255,0) 4px,rgba(255,110,195,.07) 9px,rgba(0,0,0,0) 14px);-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 95%);mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 95%);will-change:transform,opacity}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(85% 70% at 50% 58%,transparent 38%,rgba(0,0,0,.78))}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(65% 42% at 50% 58%,rgba(255,65,165,.38),rgba(55,155,255,.26) 45%,transparent 75%);will-change:opacity}
 #pulse{position:absolute;left:50%;top:var(--y0);width:90%;height:calc(var(--lh)*1.25);transform:translate(-50%,-50%) scale(.9);border-radius:999px;pointer-events:none;opacity:0;border:2px solid rgba(111,230,255,.8);box-shadow:0 0 30px rgba(255,95,180,.6),inset 0 0 22px rgba(90,180,255,.38);will-change:transform,opacity}
@@ -37,18 +42,29 @@ button,.btn{font:inherit;color:#e8f0ff;background:rgba(24,32,54,.85);border:1px 
 button.big{font-size:22px;padding:8px 22px;background:#2a5bd7;border-color:#4a7bf0}
 #tl{margin-left:auto;font:13px ui-monospace,Menlo,monospace;color:#9fb0d4}
 #seek{width:100%;accent-color:#4a7bf0}
-#sheet{position:fixed;left:0;right:0;bottom:0;max-height:80vh;overflow:auto;z-index:20;max-width:560px;margin:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:rgba(10,14,26,.96);border:1px solid #243049;border-bottom:0;border-radius:20px 20px 0 0;transform:translateY(108%);transition:transform .28s}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;z-index:20;max-width:560px;margin:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:rgba(10,14,26,.96);border:1px solid #243049;border-bottom:0;border-radius:20px 20px 0 0;transform:translateY(108%);transition:transform .28s}
 #sheet.open{transform:none}
 #sheet h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#7f93bd;margin:14px 0 6px}
 #sheet h3:first-child{margin-top:0}
 textarea,select{width:100%;font:14px ui-monospace,Menlo,Consolas,monospace;color:#e8f0ff;background:#0a1020;border:1px solid #28365a;border-radius:12px;padding:10px}
-textarea{height:210px;resize:vertical;line-height:1.5}
+textarea{height:180px;resize:vertical;line-height:1.5}
 label.f{display:flex;align-items:center;gap:10px;font-size:14px;margin:8px 0;color:#c9d6f2}
-label.f span{flex:0 0 132px}
+label.f span{flex:0 0 140px}
 label.f input[type=range]{flex:1;accent-color:#4a7bf0}
 label.f output{flex:0 0 42px;text-align:right;font:12px ui-monospace,monospace;color:#8ea3cf}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hint{font-size:12.5px;line-height:1.5;color:#8193b9;margin-top:6px}
+/* Bộ đo tần số trực tiếp */
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 4px}
+.mcol{background:#0a1020;border:1px solid #23304d;border-radius:10px;padding:6px;text-align:center}
+.mbarWrap{height:38px;display:flex;align-items:flex-end;justify-content:center;background:#050811;border-radius:6px;overflow:hidden;margin-bottom:4px}
+.mbar{width:100%;height:8%;border-radius:4px 4px 0 0;transition:height .05s linear}
+.mcol[data-b=kick] .mbar{background:linear-gradient(180deg,#ff4da6,#ff1f6b)}
+.mcol[data-b=bass] .mbar{background:linear-gradient(180deg,#8b6bff,#5b3dff)}
+.mcol[data-b=snare] .mbar{background:linear-gradient(180deg,#6fe6ff,#2a9bff)}
+.mcol[data-b=hihat] .mbar{background:linear-gradient(180deg,#eadc88,#f5a623)}
+.mcol label{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;color:#c9d6f2;cursor:pointer}
+.mcol input{accent-color:#4a7bf0}
 input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
 </style>
 </head>
@@ -57,7 +73,12 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
   <div id="scene"><div id="cam">
     <div id="band"></div>
     <div id="world"></div>
-    <div id="refl"><div id="reflIn" class="code"></div></div>
+    <div id="refl">
+      <div id="rw1" class="rw code"></div>
+      <div id="rw2" class="rw code"></div>
+      <div id="rw3" class="rw code"></div>
+    </div>
+    <div id="waterSheen"></div>
     <div id="msg" class="code"></div>
   </div></div>
   <div id="pulse"></div><div id="flash"></div><div id="vig"></div>
@@ -80,21 +101,45 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
   <div class="hint" id="fname">Chưa chọn nhạc.</div>
   <div class="row" style="margin-top:8px"><button id="clr">Xoá mốc giờ</button><button id="cp">Sao chép lời</button></div>
 
+  <h3>Tự nhận diện nhịp &amp; chọn dải giật</h3>
+  <div class="meters">
+    <div class="mcol" data-b="kick">
+      <div class="mbarWrap"><div class="mbar"></div></div>
+      <label><input type="checkbox" data-k="useKick"> Kick</label>
+    </div>
+    <div class="mcol" data-b="bass">
+      <div class="mbarWrap"><div class="mbar"></div></div>
+      <label><input type="checkbox" data-k="useBass"> Bass</label>
+    </div>
+    <div class="mcol" data-b="snare">
+      <div class="mbarWrap"><div class="mbar"></div></div>
+      <label><input type="checkbox" data-k="useSnare"> Snare</label>
+    </div>
+    <div class="mcol" data-b="hihat">
+      <div class="mbarWrap"><div class="mbar"></div></div>
+      <label><input type="checkbox" data-k="useHat"> Hi-hat</label>
+    </div>
+  </div>
+  <div class="hint" id="beatInfo">Bấm ▶ để xem bài hát mạnh ở dải nào rồi tích chọn.</div>
+  <label class="f"><span>Độ nhạy nhận diện</span><input type="range" data-k="sens" min="0.5" max="2" step="0.05"><output></output></label>
+  <label class="f"><input type="checkbox" data-k="autoDrop"> Tự tăng lực mạnh khi vào đoạn drop</label>
+
   <h3>Lời bài hát (nhập hoặc dán)</h3>
   <textarea id="lyrics" spellcheck="false" placeholder="[0:12.5] dòng lời"></textarea>
-  <div class="hint">Dán lời bài hát kèm mốc <b>[phút:giây]</b> hoặc bấm <b>⏱</b> khi nhạc chạy để đóng dấu tay. <b>[Tên đoạn]</b> → <code>async function tenDoan() {</code>. Bấm <b>Chia sẻ ↗</b> để lưu cả nhạc MP3 (tự chia nhỏ) và lời lên Firebase rồi mở <code>app.html</code>.</div>
+  <div class="hint">Dán lời bài hát kèm mốc <b>[phút:giây]</b> hoặc bấm <b>⏱</b> để đóng dấu tay. Bấm <b>Chia sẻ ↗</b> để lưu lên Firebase rồi mở <code>app.html</code>.</div>
 
-  <h3>Kiểu &amp; camera</h3>
+  <h3>Kiểu, bóng nước &amp; camera</h3>
   <div class="g2">
     <select data-k="mode"><option value="alt">Xen kẽ code/comment</option><option value="code">Toàn code</option><option value="raw">Giữ nguyên chữ</option></select>
     <select data-k="aspect"><option value="p">Khung dọc 9:16</option><option value="f">Toàn màn hình</option></select>
   </div>
   <label class="f"><span>Độ mạnh camera</span><input type="range" data-k="power" min="0" max="2" step="0.05"><output></output></label>
+  <label class="f"><input type="checkbox" data-k="water"> Đổ bóng sóng nước dưới chữ</label>
+  <label class="f"><span>Độ đậm bóng nước</span><input type="range" data-k="reflOp" min="0" max="1" step="0.05"><output></output></label>
   <label class="f"><span>Giây / dòng*</span><input type="range" data-k="sec" min="1" max="6" step="0.1"><output></output></label>
   <label class="f"><span>Lệch thời gian (s)</span><input type="range" data-k="off" min="-3" max="3" step="0.05"><output></output></label>
   <label class="f"><span>BPM dự phòng*</span><input type="range" data-k="bpm" min="60" max="200" step="1"><output></output></label>
   <label class="f"><input type="checkbox" data-k="quiet"> Ẩn giao diện khi chạy (chạm màn hình để hiện lại)</label>
-  <div class="hint">* Chỉ dùng khi dòng chưa có mốc giờ / chưa có nhạc.</div>
   <button id="close" style="width:100%;margin-top:14px">Xong</button>
 </aside>
 
@@ -104,12 +149,23 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);
-const stage=$('#stage'),scene=$('#scene'),cam=$('#cam'),world=$('#world'),reflIn=$('#reflIn'),flash=$('#flash'),pulse=$('#pulse'),band=$('#band'),
-  ta=$('#lyrics'),audio=$('#aud'),playBtn=$('#play'),seek=$('#seek'),tl=$('#tl'),sheet=$('#sheet'),msgEl=$('#msg');
+const stage=$('#stage'),scene=$('#scene'),cam=$('#cam'),world=$('#world'),
+  refl=$('#refl'),rw1=$('#rw1'),rw2=$('#rw2'),rw3=$('#rw3'),waterSheen=$('#waterSheen'),
+  flash=$('#flash'),pulse=$('#pulse'),band=$('#band'),
+  ta=$('#lyrics'),audio=$('#aud'),playBtn=$('#play'),seek=$('#seek'),tl=$('#tl'),sheet=$('#sheet'),msgEl=$('#msg'),
+  beatInfo=$('#beatInfo');
+const mKick=document.querySelector('.mcol[data-b=kick] .mbar'),
+      mBass=document.querySelector('.mcol[data-b=bass] .mbar'),
+      mSnare=document.querySelector('.mcol[data-b=snare] .mbar'),
+      mHat=document.querySelector('.mcol[data-b=hihat] .mbar');
 
 const DB_BASE='https://lycris-370d2-default-rtdb.firebaseio.com/lyriccode/current';
 const CHUNK_SIZE=1024*1024;
-const S={mode:'alt',aspect:'p',power:1.25,sec:2.6,off:0,bpm:120,quiet:true};
+const S={
+  mode:'alt',aspect:'p',power:1.25,sec:2.6,off:0,bpm:120,quiet:true,
+  useKick:true,useBass:true,useSnare:false,useHat:false,autoDrop:true,sens:1.1,
+  water:true,reflOp:0.55
+};
 const KEY='lyriccode.v1';
 const save=()=>{if(window.VIEW)return;try{localStorage.setItem(KEY,JSON.stringify({S,txt:ta.value}))}catch(e){}};
 if(!window.VIEW){
@@ -209,15 +265,15 @@ function layout(){
   lineEls.forEach((d,i)=>d.style.top=i*lh+'px');rend=rend.map(()=>'');lastActive=-2;
 }
 
-/* ---------- âm thanh & bộ tự nhận diện Bass Kick / Drop ---------- */
+/* ---------- âm thanh & bộ nhận diện 4 dải (Kick / Bass / Snare / Hi-hat) ---------- */
 let hasAudio=false,playing=false,vt=0,dur=10,ctx=null,analyser=null,fq=null;
-let hist=[],fluxHist=[],kickTimes=[],prevBass=0,bassEnv=0,dropLevel=0;
+let hist=[],fluxHist=[],snHist=[],htHist=[],kickTimes=[],prevVal=0,bassEnv=0,dropLevel=0;
 let lastBeat=0,lastBi=-1,bc=0,kick=0,dir=1,camX=0,camY=0,last=performance.now();
-let shX=0,shY=0,wave=0;
+let shX=0,shY=0,wave=0,infoTimer=0;
 let busy=false,lastFile=null,objUrl=null,lastTl='';
 
 function resetBeat(){
-  hist=[];fluxHist=[];kickTimes=[];prevBass=0;bassEnv=0;dropLevel=0;lastBi=-1;
+  hist=[];fluxHist=[];snHist=[];htHist=[];kickTimes=[];prevVal=0;bassEnv=0;dropLevel=0;lastBi=-1;
 }
 function setAudioSource(blobOrFile,name){
   if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}
@@ -232,7 +288,7 @@ function initAudio(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
     const src=ctx.createMediaElementSource(audio);analyser=ctx.createAnalyser();
-    analyser.fftSize=1024;analyser.smoothingTimeConstant=.22; // bắt xung kick sắc nét
+    analyser.fftSize=1024;analyser.smoothingTimeConstant=.22;
     src.connect(analyser);analyser.connect(ctx.destination);fq=new Uint8Array(analyser.frequencyBinCount);
   }catch(e){analyser=null}
 }
@@ -254,6 +310,12 @@ const toggle=()=>{if(!busy)setPlaying(!playing)};
 playBtn.onclick=toggle;
 audio.onended=()=>setPlaying(false);
 audio.onloadedmetadata=updateDur;
+
+function avgBand(a,b){
+  let s=0;for(let i=a;i<=b;i++)s+=fq[i];
+  return s/((b-a+1)*255);
+}
+function setReflHtml(html){rw1.innerHTML=html;rw2.innerHTML=html;rw3.innerHTML=html}
 
 /* ---------- Firebase RTDB (chia nhỏ mảnh ~1MB) ---------- */
 const fileToBase64=file=>new Promise((ok,no)=>{
@@ -285,12 +347,10 @@ async function dbSaveSong(lyrics,cfg,file,onProg){
     }
   }
   const meta={
-    lyrics,
-    S:cfg,
+    lyrics,S:cfg,
     name:file?file.name:'',
     type:file?(file.type||'audio/mpeg'):'',
-    chunkCount,
-    at:Date.now()
+    chunkCount,at:Date.now()
   };
   const mRes=await fetch(DB_BASE+'/meta.json',{
     method:'PUT',
@@ -336,7 +396,7 @@ function loadTrack(f){
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadTrack(f)};
 seek.oninput=()=>{const v=+seek.value;if(hasAudio)audio.currentTime=v;else vt=v;resetBeat()};
 
-/* ---------- vòng lặp tối ưu GPU + Auto Bass Kick cháy ---------- */
+/* ---------- vòng lặp tối ưu GPU + Nhận diện 4 dải + Sóng nước ---------- */
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000||.016);last=now;
@@ -344,31 +404,59 @@ function frame(now){
   const t=curT(),tt=t-S.off;
 
   let beat=false,kickStrength=0;
+  let vKick=0,vBass=0,vSnare=0,vHat=0;
   if(playing){
     if(analyser&&hasAudio){
       analyser.getByteFrequencyData(fq);
-      // Dải sub-bass kick (45-180Hz) + dải mid/snare (260-800Hz)
-      let bass=0;for(let i=1;i<=4;i++)bass+=fq[i];bass/=4*255;
-      let mid=0;for(let i=6;i<=18;i++)mid+=fq[i];mid/=13*255;
+      vKick=avgBand(1,3);     // ~45–135Hz (trống kick)
+      vBass=avgBand(3,6);     // ~135–260Hz (bass nền)
+      vSnare=avgBand(7,22);   // ~300–950Hz (snare / lực trống)
+      vHat=avgBand(45,160);   // ~2–7kHz (hi-hat / chập cheng)
 
-      // Spectral flux: bắt cú dậm đột ngột của trống kick
-      const flux=Math.max(0,bass-prevBass);
-      prevBass=bass;
+      // Tổng năng lượng theo đúng những dải người dùng tích chọn
+      let sel=0,cnt=0;
+      if(S.useKick){sel+=vKick*1.15;cnt++}
+      if(S.useBass){sel+=vBass;cnt++}
+      if(S.useSnare){sel+=vSnare*1.1;cnt++}
+      if(S.useHat){sel+=vHat*1.35;cnt++}
+      if(!cnt){sel=vKick;cnt=1}
+      const sig=sel/cnt;
 
-      let avgBass=0;for(const x of hist)avgBass+=x;avgBass=hist.length?avgBass/hist.length:bass;
+      const flux=Math.max(0,sig-prevVal);
+      prevVal=sig;
+
+      let avgSig=0;for(const x of hist)avgSig+=x;avgSig=hist.length?avgSig/hist.length:sig;
       let avgFlux=0;for(const x of fluxHist)avgFlux+=x;avgFlux=fluxHist.length?avgFlux/fluxHist.length:flux;
+      hist.push(sig);if(hist.length>34)hist.shift();
+      fluxHist.push(flux);if(fluxHist.length>34)fluxHist.shift();
 
-      hist.push(bass);if(hist.length>36)hist.shift();
-      fluxHist.push(flux);if(fluxHist.length>36)fluxHist.shift();
+      bassEnv+=(Math.max(0,sig-.18)-bassEnv)*(1-Math.exp(-dt*18));
 
-      // Nhịp thở bass liên tục
-      bassEnv+=(Math.max(0,bass-.22)-bassEnv)*(1-Math.exp(-dt*18));
-
-      const isTransient=flux>Math.max(.032,avgFlux*1.85)&&bass>.22;
-      const isHeavy=bass>Math.max(.34,avgBass*1.16+.02);
-      if((isTransient||isHeavy)&&now-lastBeat>160){
+      const kSens=Math.max(.5,S.sens);
+      const thrFlux=Math.max(.022,avgFlux*(2.15/kSens));
+      const thrSig=Math.max(.22,avgSig*(1.28/kSens)+.015);
+      const isTransient=flux>thrFlux&&sig>.16;
+      const isHeavy=sig>thrSig;
+      if((isTransient||isHeavy)&&now-lastBeat>155){
         beat=true;
-        kickStrength=Math.min(1.35,Math.max(.65,bass*1.25+flux*2.8+mid*.25));
+        kickStrength=Math.min(1.4,Math.max(.6,sig*1.35+flux*3.0));
+      }
+
+      // Cập nhật thanh đo trực tiếp khi mở bảng ⚙
+      if(sheet.classList.contains('open')){
+        mKick.style.height=Math.min(100,Math.round(vKick*120))+'%';
+        mBass.style.height=Math.min(100,Math.round(vBass*120))+'%';
+        mSnare.style.height=Math.min(100,Math.round(vSnare*135))+'%';
+        mHat.style.height=Math.min(100,Math.round(vHat*180))+'%';
+        if(now-infoTimer>450){
+          infoTimer=now;
+          const tags=[];
+          if(vKick>.38)tags.push('Kick mạnh');
+          if(vBass>.35)tags.push('Bass dày');
+          if(vSnare>.30)tags.push('Snare rõ');
+          if(vHat>.22)tags.push('Hi-hat nhanh');
+          beatInfo.textContent=tags.length?'Đang nghe thấy: '+tags.join(' • '):'Đang lắng nghe nhịp bài hát…';
+        }
       }
     }else{
       const bi=Math.floor(t*S.bpm/60);
@@ -378,9 +466,8 @@ function frame(now){
     bassEnv*=Math.exp(-dt*10);
   }
 
-  // Tự nhận diện đoạn drop / nhiều kick trong 2 giây gần nhất
   while(kickTimes.length&&now-kickTimes[0]>2000)kickTimes.shift();
-  const targetDrop=playing&&kickTimes.length>=4?Math.min(1,(kickTimes.length-3)/4):0;
+  const targetDrop=S.autoDrop&&playing&&kickTimes.length>=4?Math.min(1,(kickTimes.length-3)/4):0;
   dropLevel+=(targetDrop-dropLevel)*(1-Math.exp(-dt*3));
   const boost=1+dropLevel*.55;
 
@@ -407,11 +494,11 @@ function frame(now){
       rend[i]=key;
       const html=hl(L[i].text,n)+(i===a?'<b class="cur"></b>':'');
       el.innerHTML=html;
-      if(i===a){const c=el.querySelector('.cur');cursorX=c?c.offsetLeft:0;reflIn.innerHTML=html}
+      if(i===a){const c=el.querySelector('.cur');cursorX=c?c.offsetLeft:0;setReflHtml(html)}
     }
   }
   stage.classList.toggle('typing',typing);
-  if(a<0&&reflIn.innerHTML)reflIn.innerHTML='';
+  if(a<0&&rw1.innerHTML)setReflHtml('');
 
   if(a!==lastActive){
     lastActive=a;
@@ -422,7 +509,7 @@ function frame(now){
       el.style.transform=`translateZ(${-d*70}px)`;
       if(d!==0)el.style.textShadow='';
     }
-    if(a>=0)kick=Math.max(kick,.5);
+    if(a>=0)kick=Math.max(kick,.45);
   }
 
   const P=S.power,T=now/1000;
@@ -440,7 +527,24 @@ function frame(now){
         sc=1+(kick*.095+bassEnv*.045)*P;
   cam.style.transform=`translate3d(${(shX*P).toFixed(1)}px,${(shY*P).toFixed(1)}px,0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
   world.style.transform=`translate3d(${(-camX).toFixed(1)}px,${(Y0-lh/2-camY*lh).toFixed(1)}px,0)`;
-  reflIn.style.transform=`translateX(${(-camX).toFixed(1)}px) scaleY(-1)`;
+
+  // Đổ bóng + sóng nước lăn tăn dưới chữ
+  const op=S.reflOp;
+  refl.style.opacity=op.toFixed(2);
+  waterSheen.style.opacity=(S.water?Math.min(1,op*(.65+kick*.75)):0).toFixed(2);
+  if(op>0){
+    const amp=S.water?(1.3+(kick*5.8+bassEnv*3.2)*P):0;
+    const w1=Math.sin(T*4.6)*amp*.45;
+    const w2=Math.sin(T*5.8+1.8)*amp*.95;
+    const w3=Math.sin(T*7.1+3.4)*amp*1.45;
+    const sk=S.water?(Math.sin(T*3.2)*(1.2+kick*3.5*P)):0;
+    rw1.style.transform=`translate3d(${(-camX+w1).toFixed(1)}px,0,0) scaleY(-1)`;
+    rw2.style.transform=`translate3d(${(-camX+w2).toFixed(1)}px,${(S.water?Math.sin(T*5)*1.2:0).toFixed(1)}px,0) scaleY(-1.02) skewX(${(sk*.5).toFixed(2)}deg)`;
+    rw3.style.transform=`translate3d(${(-camX+w3).toFixed(1)}px,${(S.water?Math.cos(T*6)*1.8:0).toFixed(1)}px,0) scaleY(-1.06) skewX(${sk.toFixed(2)}deg)`;
+    if(S.water){
+      waterSheen.style.transform=`translate3d(${(Math.sin(T*2.1)*18).toFixed(1)}px,${(Math.sin(T*4.2)*2).toFixed(1)}px,0) scaleY(${(1+kick*.2*P).toFixed(3)})`;
+    }
+  }
 
   flash.style.opacity=Math.min(1,(kick*.92+dropLevel*.18)*P).toFixed(3);
   band.style.transform=`scaleY(${(1+(kick*.2+bassEnv*.08)*P).toFixed(3)})`;
@@ -478,7 +582,7 @@ stage.onclick=()=>{if(playing&&S.quiet)document.body.classList.toggle('run')};
 let tm;ta.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{save();build()},300)};
 document.querySelectorAll('[data-k]').forEach(el=>{
   const k=el.dataset.k,out=el.parentElement.querySelector('output');
-  if(el.type==='checkbox')el.checked=S[k];else el.value=S[k];
+  if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k];
   if(out)out.textContent=S[k];
   el.oninput=()=>{
     S[k]=el.type==='checkbox'?el.checked:(el.type==='range'?+el.value:el.value);
@@ -486,7 +590,11 @@ document.querySelectorAll('[data-k]').forEach(el=>{
     save();if(k==='aspect')layout();if(k==='mode'||k==='sec')build();
   };
 });
-const syncUI=()=>document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k,o=el.parentElement.querySelector('output');if(el.type==='checkbox')el.checked=S[k];else el.value=S[k];if(o)o.textContent=S[k]});
+const syncUI=()=>document.querySelectorAll('[data-k]').forEach(el=>{
+  const k=el.dataset.k,o=el.parentElement.querySelector('output');
+  if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k];
+  if(o)o.textContent=S[k];
+});
 
 function applyMeta(m){
   if(!m)return;
