@@ -25,8 +25,8 @@ html,body{height:100%;background:#000;color:#dfe8ff;font-family:system-ui,-apple
 #refl{position:absolute;left:0;width:100%;top:calc(var(--y0) + var(--lh)/2 + 6px);height:var(--lh);overflow:hidden;opacity:.28;filter:blur(1.5px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 #reflIn{position:absolute;left:0;top:0;padding-left:var(--pad);transform-origin:50% 50%;will-change:transform}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(85% 70% at 50% 58%,transparent 38%,rgba(0,0,0,.78))}
-#flash{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(65% 42% at 50% 58%,rgba(255,65,165,.34),rgba(55,155,255,.22) 45%,transparent 75%);will-change:opacity}
-#pulse{position:absolute;left:50%;top:var(--y0);width:90%;height:calc(var(--lh)*1.25);transform:translate(-50%,-50%) scale(.9);border-radius:999px;pointer-events:none;opacity:0;border:2px solid rgba(111,230,255,.75);box-shadow:0 0 28px rgba(255,95,180,.55),inset 0 0 22px rgba(90,180,255,.35);will-change:transform,opacity}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(65% 42% at 50% 58%,rgba(255,65,165,.38),rgba(55,155,255,.26) 45%,transparent 75%);will-change:opacity}
+#pulse{position:absolute;left:50%;top:var(--y0);width:90%;height:calc(var(--lh)*1.25);transform:translate(-50%,-50%) scale(.9);border-radius:999px;pointer-events:none;opacity:0;border:2px solid rgba(111,230,255,.8);box-shadow:0 0 30px rgba(255,95,180,.6),inset 0 0 22px rgba(90,180,255,.38);will-change:transform,opacity}
 #msg{position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--y0) - var(--lh)/2);padding-top:calc((var(--lh) - var(--fs)*.78)/2);display:none;font-size:calc(var(--fs)*.52);line-height:1.5;white-space:normal;color:#d878c4;text-shadow:0 0 12px rgba(216,120,196,.4)}
 #msg::after{content:"";display:inline-block;width:.11em;height:1em;margin-left:4px;vertical-align:-.12em;background:#fff;box-shadow:0 0 10px #fff;animation:bl 1s steps(1) infinite}
 /* HUD */
@@ -108,8 +108,8 @@ const stage=$('#stage'),scene=$('#scene'),cam=$('#cam'),world=$('#world'),reflIn
   ta=$('#lyrics'),audio=$('#aud'),playBtn=$('#play'),seek=$('#seek'),tl=$('#tl'),sheet=$('#sheet'),msgEl=$('#msg');
 
 const DB_BASE='https://lycris-370d2-default-rtdb.firebaseio.com/lyriccode/current';
-const CHUNK_SIZE=1024*1024; // 1MB mỗi mảnh base64 để tránh giới hạn Firebase
-const S={mode:'alt',aspect:'p',power:1.2,sec:2.6,off:0,bpm:120,quiet:true};
+const CHUNK_SIZE=1024*1024;
+const S={mode:'alt',aspect:'p',power:1.25,sec:2.6,off:0,bpm:120,quiet:true};
 const KEY='lyriccode.v1';
 const save=()=>{if(window.VIEW)return;try{localStorage.setItem(KEY,JSON.stringify({S,txt:ta.value}))}catch(e){}};
 if(!window.VIEW){
@@ -209,11 +209,16 @@ function layout(){
   lineEls.forEach((d,i)=>d.style.top=i*lh+'px');rend=rend.map(()=>'');lastActive=-2;
 }
 
-/* ---------- âm thanh & nhịp ---------- */
-let hasAudio=false,playing=false,vt=0,dur=10,ctx=null,analyser=null,fq=null,hist=[],lastBeat=0,lastBi=-1,bc=0,kick=0,dir=1,camX=0,camY=0,last=performance.now();
+/* ---------- âm thanh & bộ tự nhận diện Bass Kick / Drop ---------- */
+let hasAudio=false,playing=false,vt=0,dur=10,ctx=null,analyser=null,fq=null;
+let hist=[],fluxHist=[],kickTimes=[],prevBass=0,bassEnv=0,dropLevel=0;
+let lastBeat=0,lastBi=-1,bc=0,kick=0,dir=1,camX=0,camY=0,last=performance.now();
 let shX=0,shY=0,wave=0;
 let busy=false,lastFile=null,objUrl=null,lastTl='';
 
+function resetBeat(){
+  hist=[];fluxHist=[];kickTimes=[];prevBass=0;bassEnv=0;dropLevel=0;lastBi=-1;
+}
 function setAudioSource(blobOrFile,name){
   if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}
   objUrl=URL.createObjectURL(blobOrFile);
@@ -227,7 +232,7 @@ function initAudio(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
     const src=ctx.createMediaElementSource(audio);analyser=ctx.createAnalyser();
-    analyser.fftSize=1024;analyser.smoothingTimeConstant=.5;
+    analyser.fftSize=1024;analyser.smoothingTimeConstant=.22; // bắt xung kick sắc nét
     src.connect(analyser);analyser.connect(ctx.destination);fq=new Uint8Array(analyser.frequencyBinCount);
   }catch(e){analyser=null}
 }
@@ -243,7 +248,7 @@ async function setPlaying(p){
   playing=p;playBtn.textContent=p?'⏸':'▶';
   document.body.classList.toggle('run',p&&S.quiet);
   if(p)showMsg(L.length?'':'// ♪ không có lời – chạy theo nhịp');
-  hist=[];lastBi=-1;
+  resetBeat();
 }
 const toggle=()=>{if(!busy)setPlaying(!playing)};
 playBtn.onclick=toggle;
@@ -329,34 +334,63 @@ function loadTrack(f){
   showMsg(L.length?'':'// đã tải nhạc · nhập lời ở ⚙ rồi bấm ▶');
 }
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadTrack(f)};
-seek.oninput=()=>{const v=+seek.value;if(hasAudio)audio.currentTime=v;else vt=v;hist=[];lastBi=-1};
+seek.oninput=()=>{const v=+seek.value;if(hasAudio)audio.currentTime=v;else vt=v;resetBeat()};
 
-/* ---------- vòng lặp tối ưu GPU + Bass Kick cháy ---------- */
+/* ---------- vòng lặp tối ưu GPU + Auto Bass Kick cháy ---------- */
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000||.016);last=now;
   if(playing&&!hasAudio){vt+=dt;if(vt>=endT){vt=endT;setPlaying(false)}}
   const t=curT(),tt=t-S.off;
 
-  let beat=false;
+  let beat=false,kickStrength=0;
   if(playing){
     if(analyser&&hasAudio){
       analyser.getByteFrequencyData(fq);
-      let b=0;for(let i=1;i<7;i++)b+=fq[i];b/=6*255;
-      let m=0;for(const x of hist)m+=x;m=hist.length?m/hist.length:b;
-      hist.push(b);if(hist.length>40)hist.shift();
-      if(b>.28&&b>m*1.22+.03&&now-lastBeat>260)beat=true;
+      // Dải sub-bass kick (45-180Hz) + dải mid/snare (260-800Hz)
+      let bass=0;for(let i=1;i<=4;i++)bass+=fq[i];bass/=4*255;
+      let mid=0;for(let i=6;i<=18;i++)mid+=fq[i];mid/=13*255;
+
+      // Spectral flux: bắt cú dậm đột ngột của trống kick
+      const flux=Math.max(0,bass-prevBass);
+      prevBass=bass;
+
+      let avgBass=0;for(const x of hist)avgBass+=x;avgBass=hist.length?avgBass/hist.length:bass;
+      let avgFlux=0;for(const x of fluxHist)avgFlux+=x;avgFlux=fluxHist.length?avgFlux/fluxHist.length:flux;
+
+      hist.push(bass);if(hist.length>36)hist.shift();
+      fluxHist.push(flux);if(fluxHist.length>36)fluxHist.shift();
+
+      // Nhịp thở bass liên tục
+      bassEnv+=(Math.max(0,bass-.22)-bassEnv)*(1-Math.exp(-dt*18));
+
+      const isTransient=flux>Math.max(.032,avgFlux*1.85)&&bass>.22;
+      const isHeavy=bass>Math.max(.34,avgBass*1.16+.02);
+      if((isTransient||isHeavy)&&now-lastBeat>160){
+        beat=true;
+        kickStrength=Math.min(1.35,Math.max(.65,bass*1.25+flux*2.8+mid*.25));
+      }
     }else{
-      const bi=Math.floor(t*S.bpm/60);if(bi!==lastBi){lastBi=bi;beat=true}
+      const bi=Math.floor(t*S.bpm/60);
+      if(bi!==lastBi){lastBi=bi;beat=true;kickStrength=.85}
     }
+  }else{
+    bassEnv*=Math.exp(-dt*10);
   }
+
+  // Tự nhận diện đoạn drop / nhiều kick trong 2 giây gần nhất
+  while(kickTimes.length&&now-kickTimes[0]>2000)kickTimes.shift();
+  const targetDrop=playing&&kickTimes.length>=4?Math.min(1,(kickTimes.length-3)/4):0;
+  dropLevel+=(targetDrop-dropLevel)*(1-Math.exp(-dt*3));
+  const boost=1+dropLevel*.55;
+
   if(beat){
-    lastBeat=now;bc++;
-    const strong=bc%4===1;
-    kick=Math.max(kick,strong?1.15:.75);
+    lastBeat=now;bc++;kickTimes.push(now);
+    const strong=bc%4===1||kickStrength>1.05;
+    kick=Math.max(kick,(strong?1.18:.8)*Math.max(.85,kickStrength)*Math.min(1.25,boost));
     dir=bc%2?1:-1;
-    shX=(Math.random()*2-1)*(strong?16:9);
-    shY=(Math.random()*2-1)*(strong?11:6);
+    shX=(Math.random()*2-1)*(strong?18:10)*boost;
+    shY=(Math.random()*2-1)*(strong?12:7)*boost;
     wave=1;
   }
 
@@ -395,28 +429,28 @@ function frame(now){
   const tx=Math.max(0,cursorX-W*.62),ty=Math.max(0,a);
   camX+=(tx-camX)*(1-Math.exp(-dt*7));
   camY+=(ty-camY)*(1-Math.exp(-dt*9));
-  kick*=Math.exp(-dt*8.2);
+  kick*=Math.exp(-dt*8.4);
   shX*=Math.exp(-dt*18);
   shY*=Math.exp(-dt*18);
-  wave*=Math.exp(-dt*5.2);
+  wave*=Math.exp(-dt*5.5);
 
-  const rz=Math.sin(T*.5)*2*P+dir*kick*3.2*P,
-        ry=Math.sin(T*.33)*8*P+dir*kick*6.5*P,
-        rx=11+Math.sin(T*.27)*3*P+kick*4.5*P,
-        sc=1+kick*.09*P;
+  const rz=Math.sin(T*.5)*2*P+dir*kick*3.4*P,
+        ry=Math.sin(T*.33)*8*P+dir*kick*6.8*P,
+        rx=11+Math.sin(T*.27)*3*P+kick*4.8*P,
+        sc=1+(kick*.095+bassEnv*.045)*P;
   cam.style.transform=`translate3d(${(shX*P).toFixed(1)}px,${(shY*P).toFixed(1)}px,0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
   world.style.transform=`translate3d(${(-camX).toFixed(1)}px,${(Y0-lh/2-camY*lh).toFixed(1)}px,0)`;
   reflIn.style.transform=`translateX(${(-camX).toFixed(1)}px) scaleY(-1)`;
 
-  flash.style.opacity=Math.min(1,kick*P*.95).toFixed(3);
-  band.style.transform=`scaleY(${(1+kick*.18*P).toFixed(3)})`;
-  pulse.style.opacity=(wave*P*.85).toFixed(3);
-  pulse.style.transform=`translate(-50%,-50%) scale(${(0.9+(1-wave)*.48).toFixed(3)})`;
+  flash.style.opacity=Math.min(1,(kick*.92+dropLevel*.18)*P).toFixed(3);
+  band.style.transform=`scaleY(${(1+(kick*.2+bassEnv*.08)*P).toFixed(3)})`;
+  pulse.style.opacity=Math.min(1,wave*P*.9).toFixed(3);
+  pulse.style.transform=`translate(-50%,-50%) scale(${(0.9+(1-wave)*.52*boost).toFixed(3)})`;
 
   if(a>=0&&lineEls[a]){
-    const sp=(kick>0.32?kick*3.8*P:0).toFixed(1);
-    lineEls[a].style.textShadow=kick>0.32
-      ? `${-sp}px 0 rgba(0,245,255,.78), ${sp}px 0 rgba(255,40,145,.82), 0 0 18px rgba(110,200,255,.65)`
+    const sp=(kick>0.28?kick*4.2*P:0).toFixed(1);
+    lineEls[a].style.textShadow=kick>0.28
+      ? `${-sp}px 0 rgba(0,245,255,.82), ${sp}px 0 rgba(255,40,145,.86), 0 0 20px rgba(110,200,255,.7)`
       : '0 0 14px rgba(110,200,255,.45)';
   }
 
